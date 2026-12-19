@@ -1,1 +1,470 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | Shri Sai Creation</title><link rel="stylesheet" href="style.css"><style>body{background:#f8f1eb}.wrap{max-width:1000px;margin:20px auto;padding:14px}.panel{background:white;border:1px solid #e9dfd9;padding:23px;border-radius:10px;margin:16px 0}label{display:block;margin:12px 0;font-size:13px}label input:not([type=checkbox]),label select,label textarea{display:block;width:100%;padding:11px;margin-top:5px;border:1px solid #d8c9c0;border-radius:5px}textarea{min-height:80px}.row{display:flex;flex-wrap:wrap;gap:10px}.row>label{flex:1;min-width:130px}.panel button{border:0;background:#702d40;color:white;padding:10px 14px;border-radius:5px;margin:3px}.panel button.secondary{background:#e8ded7;color:#5c2637}.panel button.danger{background:#a22b3b}.item{display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:12px 0;flex-wrap:wrap}.item img{width:55px;height:68px;object-fit:cover}.item .name{flex:1;min-width:130px}.item small{display:block;color:#87766f}#message{color:#9d364b}#preview{display:none;width:150px;height:180px;object-fit:cover;border-radius:8px;margin:10px 0}</style></head><body><div class="ribbon">SHRI SAI CREATION · ADMIN PORTAL</div><div class="wrap"><a href="index.html">← Customer catalogue</a><p id="message" role="status"></p><section id="login" class="panel"><h2>Admin Sign In</h2><form id="login-form"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form></section><div id="dashboard" hidden><section class="panel"><h2>Manage Sarees</h2><p>Upload from your phone, update availability and arrange your collection.</p><button id="logout" class="secondary">Log out</button></section><section class="panel"><h2 id="form-title">Add New Saree</h2><form id="product-form"><input type="hidden" id="product-id"><label>Saree name<input id="name" maxlength="160" required></label><div class="row"><label>Category<select id="category"><option>Silk</option><option>Cotton</option><option>Designer</option><option>Festive</option><option>Other</option></select></label><label>Price ₹<input id="price" type="number" min="0" step="0.01" required></label><label>Original price ₹<input id="old_price" type="number" min="0" step="0.01"></label></div><label>Colour<input id="color"></label><label>Description<textarea id="description"></textarea></label><label>Badge (e.g. New Arrival)<input id="badge"></label><label>Upload photo from phone gallery or camera<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="preview" alt="Selected saree photo preview"><p>JPG, PNG or WebP, maximum 5 MB. When editing, leave photo blank to keep the current photo.</p><div class="row"><label><input id="active" type="checkbox" checked> Visible</label><label><input id="sold_out" type="checkbox"> Sold out</label></div><button id="save-button">Save Saree</button><button id="reset" type="button" class="secondary">Clear</button></form></section><section class="panel"><h2>Arrange Your Collection</h2><p>Use arrows to change the order shown to customers.</p><div id="items"></div></section></div></div><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="admin.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Admin | Shri Sai Creation</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f8f1eb;
+      font-family: Arial, sans-serif;
+      color: #352b2b;
+    }
+
+    .top-bar {
+      background: #60283b;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      letter-spacing: 2px;
+      font-size: 12px;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 30px auto;
+      padding: 15px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #e9dfd9;
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 22px;
+      box-shadow: 0 5px 20px #702d4010;
+    }
+
+    h1, h2 {
+      font-family: Georgia, serif;
+      color: #632b3c;
+      font-weight: normal;
+    }
+
+    h1 {
+      font-size: 32px;
+    }
+
+    h2 {
+      font-size: 25px;
+    }
+
+    label {
+      display: block;
+      margin: 15px 0;
+      font-size: 14px;
+      color: #632b3c;
+    }
+
+    input:not([type="checkbox"]),
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 7px;
+      border: 1px solid #d8c9c0;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 90px;
+    }
+
+    button {
+      background: #702d40;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 18px;
+      cursor: pointer;
+      margin: 4px;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .secondary {
+      background: #eee2d8;
+      color: #632b3c;
+    }
+
+    .danger {
+      background: #a43c4c;
+    }
+
+    .green {
+      background: #26714d;
+    }
+
+    .row {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .row > label {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 25px;
+      flex-wrap: wrap;
+    }
+
+    .photo-preview {
+      width: 160px;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .product-row {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 0;
+      border-bottom: 1px solid #eee;
+      flex-wrap: wrap;
+    }
+
+    .product-row img {
+      width: 65px;
+      height: 85px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .product-info {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .product-info strong {
+      color: #632b3c;
+    }
+
+    .product-info small {
+      display: block;
+      color: #87766f;
+      margin-top: 6px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    #message {
+      padding: 12px;
+      color: #702d40;
+      font-size: 14px;
+    }
+
+    .help {
+      font-size: 12px;
+      color: #87766f;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        margin: 10px auto;
+        padding: 10px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      button {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+
+      .product-row {
+        align-items: flex-start;
+      }
+
+      .actions {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="top-bar">
+    SHRI SAI CREATION · ADMIN PORTAL
+  </div>
+
+  <div class="container">
+
+    <a href="index.html">
+      ← View Customer Website
+    </a>
+
+    <p id="message" role="status"></p>
+
+    <!-- ADMIN LOGIN -->
+
+    <section id="login" class="panel">
+
+      <h1>Admin Login</h1>
+
+      <p>Sign in to manage your saree collection.</p>
+
+      <form id="login-form">
+
+        <label>
+          Email Address
+          <input
+            type="email"
+            id="email"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+        <label>
+          Password
+          <input
+            type="password"
+            id="password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
+
+        <button type="submit">
+          Login
+        </button>
+
+      </form>
+
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+
+    <div id="dashboard" hidden>
+
+      <section class="panel">
+
+        <h1>Shri Sai Creation</h1>
+
+        <h2>Manage Saree Collection</h2>
+
+        <p>
+          Add new sarees, upload photographs,
+          update prices and manage availability.
+        </p>
+
+        <button id="logout" class="secondary">
+          Logout
+        </button>
+
+      </section>
+
+      <!-- ADD / EDIT SAREE -->
+
+      <section class="panel">
+
+        <h2 id="form-title">
+          Add New Saree
+        </h2>
+
+        <form id="product-form">
+
+          <input type="hidden" id="product-id">
+
+          <label>
+            Saree Name
+
+            <input
+              type="text"
+              id="name"
+              maxlength="160"
+              placeholder="Example: Royal Banarasi Silk"
+              required
+            >
+          </label>
+
+          <div class="row">
+
+            <label>
+              Category
+
+              <select id="category">
+                <option>Silk</option>
+                <option>Cotton</option>
+                <option>Designer</option>
+                <option>Festive</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label>
+              Selling Price ₹
+
+              <input
+                type="number"
+                id="price"
+                min="0"
+                step="0.01"
+                required
+              >
+            </label>
+
+            <label>
+              Original Price ₹
+
+              <input
+                type="number"
+                id="old_price"
+                min="0"
+                step="0.01"
+              >
+            </label>
+
+          </div>
+
+          <label>
+            Colour
+
+            <input
+              type="text"
+              id="color"
+              placeholder="Example: Maroon"
+            >
+          </label>
+
+          <label>
+            Description
+
+            <textarea
+              id="description"
+              placeholder="Fabric, design, blouse details..."
+            ></textarea>
+          </label>
+
+          <label>
+            Badge
+
+            <input
+              type="text"
+              id="badge"
+              placeholder="New Arrival / Bestseller"
+            >
+          </label>
+
+          <!-- PHONE PHOTO UPLOAD -->
+
+          <label>
+            Upload Saree Photo
+
+            <input
+              type="file"
+              id="saree-photo"
+              accept="image/jpeg,image/png,image/webp"
+            >
+          </label>
+
+          <p class="help">
+            Choose a photograph from your phone's
+            gallery or camera. Maximum 5 MB.
+          </p>
+
+          <img
+            id="photo-preview"
+            class="photo-preview"
+            alt="Selected saree photograph"
+          >
+
+          <div class="checkbox-row">
+
+            <label>
+              <input
+                type="checkbox"
+                id="active"
+                checked
+              >
+              Visible
+            </label>
+
+            <label>
+              <input
+                type="checkbox"
+                id="sold_out"
+              >
+              Sold Out
+            </label>
+
+          </div>
+
+          <button type="submit" id="save-btn">
+            Save Saree
+          </button>
+
+          <button
+            type="button"
+            id="reset"
+            class="secondary"
+          >
+            Clear Form
+          </button>
+
+        </form>
+
+      </section>
+
+      <!-- PRODUCT MANAGEMENT -->
+
+      <section class="panel">
+
+        <h2>Manage & Arrange Sarees</h2>
+
+        <p>
+          Move sarees up or down, edit details,
+          mark them sold out or delete them.
+        </p>
+
+        <div id="items"></div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+  <script src="config.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <script src="admin.js"></script>
+
+</body>
+</html>
