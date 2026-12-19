@@ -1,1 +1,1 @@
-window.SHOP={url:'',key:'',whatsapp:''}; // Public Supabase publishable key only; WhatsApp format: 919876543210
+window.SHOP={url:'https://ygapvhvxrqefeslfvbft.supabase.co',key:'sb_publishable_ZYm73_LgRGTfk0Qvzdrvnw_sKyXkp1U',whatsapp:'917798490495'}; // Public Supabase publishable key only; WhatsApp format: 91xxxxxxxxxx
